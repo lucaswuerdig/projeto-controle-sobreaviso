@@ -1,0 +1,325 @@
+@import "tailwindcss";
+
+:root {
+  /* base */
+  --c-black: #000000;
+  --c-white: #ffffff;
+  --c-deep-navy: #0a0320; /* texto sobre botão branco */
+
+  /* acento de marca — NUNCA em botão */
+  --c-purple: #9b6afa;
+  --c-purple-soft: #c8afff;
+
+  /* semântico */
+  --c-green: #2eb376; /* sucesso, ativo */
+  --c-red: #ef4444; /* erro, pendência crítica */
+  --c-amber: #f59e0b; /* atenção, jornada de fim de semana */
+  --c-info: #60a5fa; /* jornada de semana */
+
+  /* superfícies — branco transparente sobre #000 */
+  --surface-04: rgba(255, 255, 255, 0.04);
+  --surface-06: rgba(255, 255, 255, 0.06);
+  --surface-08: rgba(255, 255, 255, 0.08);
+
+  /* bordas — SEMPRE 0.5px solid */
+  --border-08: rgba(255, 255, 255, 0.08);
+  --border-12: rgba(255, 255, 255, 0.12);
+  --border-20: rgba(255, 255, 255, 0.2);
+
+  /* texto */
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.65);
+  --text-tertiary: rgba(255, 255, 255, 0.45);
+
+  /* raios */
+  --r-sm: 8px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-pill: 9999px;
+
+  /* espaçamento — escala de 8 */
+  --sp-1: 8px;
+  --sp-2: 16px;
+  --sp-3: 24px;
+  --sp-4: 32px;
+  --sp-5: 40px;
+}
+
+html,
+body {
+  background: var(--c-black);
+  color: var(--text-primary);
+  font-family:
+    "Inter",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-size: 16px;
+  min-height: 100vh;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* ---------- componentes ---------- */
+
+.card {
+  background: var(--surface-04);
+  border: 0.5px solid var(--border-08);
+  border-radius: var(--r-md);
+  padding: 20px;
+}
+
+.btn-primary {
+  background: var(--c-white);
+  color: var(--c-deep-navy);
+  font-weight: 600;
+  font-size: 14px;
+  height: 40px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-md);
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.btn-primary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.9);
+}
+.btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--c-white);
+  border: 0.5px solid var(--border-20);
+  font-weight: 500;
+  font-size: 14px;
+  height: 40px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-06);
+}
+.btn-secondary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-danger {
+  background: transparent;
+  color: var(--c-red);
+  border: 0.5px solid rgba(239, 68, 68, 0.4);
+  font-weight: 500;
+  font-size: 14px;
+  height: 40px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+}
+.btn-danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.1);
+}
+.btn-danger:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.input,
+.select {
+  background: var(--surface-04);
+  border: 0.5px solid var(--border-12);
+  border-radius: var(--r-sm);
+  color: var(--text-primary);
+  font-size: 14px;
+  height: 40px;
+  padding: 0 12px;
+  width: 100%;
+  font-family: inherit;
+}
+.input:focus,
+.select:focus,
+textarea:focus {
+  outline: 2px solid var(--c-purple);
+  outline-offset: 1px;
+}
+.select option {
+  background: #141414;
+  color: var(--text-primary);
+}
+
+textarea.input {
+  height: auto;
+  min-height: 80px;
+  padding: 12px;
+}
+
+.label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-tertiary);
+  margin-bottom: 6px;
+}
+
+.titulo-tela {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.titulo-secao {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.rotulo {
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-tertiary);
+}
+
+.numero-grande {
+  font-size: 32px;
+  font-weight: 300;
+  letter-spacing: -1px;
+}
+
+.texto-secundario {
+  color: var(--text-secondary);
+}
+.texto-terciario {
+  color: var(--text-tertiary);
+}
+
+/* tabela: linhas separadas por 0.5px, sem zebra */
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.tabela th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-tertiary);
+  padding: 10px 12px;
+  border-bottom: 0.5px solid var(--border-12);
+}
+.tabela td {
+  padding: 12px;
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.05);
+}
+
+/* blocos de turno no calendário */
+.turno-semana {
+  background: rgba(96, 165, 250, 0.14);
+  border-left: 2px solid var(--c-info);
+}
+.turno-fds {
+  background: rgba(245, 158, 11, 0.14);
+  border-left: 2px solid var(--c-amber);
+}
+.dia-sem-dupla {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px dashed var(--c-red);
+}
+
+/* menu lateral */
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  min-height: 44px;
+}
+.menu-item:hover {
+  background: var(--surface-06);
+  color: var(--text-primary);
+}
+.menu-item.ativo {
+  background: var(--surface-08);
+  color: var(--c-purple-soft);
+  box-shadow: 0 0 20px rgba(155, 106, 250, 0.25);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  border: 0.5px solid var(--border-12);
+}
+.badge-verde {
+  color: var(--c-green);
+  border-color: rgba(46, 179, 118, 0.4);
+}
+.badge-vermelho {
+  color: var(--c-red);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+.badge-ambar {
+  color: var(--c-amber);
+  border-color: rgba(245, 158, 11, 0.4);
+}
+.badge-info {
+  color: var(--c-info);
+  border-color: rgba(96, 165, 250, 0.4);
+}
+
+.faixa-aviso {
+  background: rgba(245, 158, 11, 0.12);
+  border: 0.5px solid rgba(245, 158, 11, 0.4);
+  border-radius: var(--r-sm);
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--c-amber);
+}
+
+.faixa-erro {
+  background: rgba(239, 68, 68, 0.1);
+  border: 0.5px solid rgba(239, 68, 68, 0.4);
+  border-radius: var(--r-sm);
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--c-red);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--c-purple);
+  outline-offset: 2px;
+}

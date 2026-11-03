@@ -1,0 +1,263 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Regime {
+  CLT
+  PJ
+  COOPERADO
+}
+
+enum Papel {
+  ADMIN
+  MEMBER
+}
+
+enum TurnoStatus {
+  PLANEJADO
+  EM_ANDAMENTO
+  CONCLUIDO
+}
+
+enum PapelTurno {
+  PRIMARIO
+  SECUNDARIO
+}
+
+enum MotivoSubstituicao {
+  FERIAS
+  TROCA
+  FOLGA
+  ATESTADO
+  OUTRO
+}
+
+enum OrigemAcionamento {
+  MANUAL
+  API
+  SLACK
+}
+
+enum Severidade {
+  P0
+  P1
+  P2
+  P3
+}
+
+enum AcionamentoStatus {
+  ABERTO
+  RECONHECIDO
+  ENCERRADO
+}
+
+enum AcionamentoEventoTipo {
+  CRIADO
+  NOTIFICADO
+  ACK
+  ESCALADO
+  ENCERRADO
+}
+
+enum FechamentoStatus {
+  ABERTO
+  FECHADO
+}
+
+model Pessoa {
+  id       String  @id @default(cuid())
+  nome     String
+  email    String  @unique
+  telefone String?
+  regime   Regime  @default(CLT)
+  papel    Papel   @default(MEMBER)
+  ativo    Boolean @default(false)
+  criadoEm DateTime @default(now())
+
+  times                 TimeMembro[]
+  duplasComoPrimario    Dupla[]        @relation("DuplaPrimario")
+  duplasComoSecundario  Dupla[]        @relation("DuplaSecundario")
+  turnosComoPrimario    Turno[]        @relation("TurnoPrimario")
+  turnosComoSecundario  Turno[]        @relation("TurnoSecundario")
+  substituicoesSaiu     Substituicao[] @relation("SubstituicaoSaiu")
+  substituicoesEntrou   Substituicao[] @relation("SubstituicaoEntrou")
+  substituicoesCriadas  Substituicao[] @relation("SubstituicaoCriadoPor")
+  acionamentos          Acionamento[]  @relation("AcionamentoPessoa")
+  acionamentosReconhecidos Acionamento[] @relation("AcionamentoReconhecidoPor")
+  fechamentosFechados   FechamentoMes[] @relation("FechamentoFechadoPor")
+  fechamentosReabertos  FechamentoMes[] @relation("FechamentoReabertoPor")
+}
+
+model Time {
+  id      String  @id @default(cuid())
+  nome    String
+  ativo   Boolean @default(true)
+
+  membros  TimeMembro[]
+  duplas   Dupla[]
+  rodizios JornadaRodizio[]
+}
+
+model TimeMembro {
+  timeId   String
+  pessoaId String
+  time     Time   @relation(fields: [timeId], references: [id])
+  pessoa   Pessoa @relation(fields: [pessoaId], references: [id])
+
+  @@id([timeId, pessoaId])
+}
+
+model Jornada {
+  id               String  @id @default(cuid())
+  nome             String
+  timezone         String  @default("America/Sao_Paulo")
+  handoffDiaSemana Int
+  handoffHora      String
+  ativo            Boolean @default(true)
+
+  regras   RegraCobertura[]
+  rodizios JornadaRodizio[]
+  turnos   Turno[]
+}
+
+model RegraCobertura {
+  id         String  @id @default(cuid())
+  jornadaId  String
+  diasSemana Int[]
+  horaInicio String
+  horaFim    String
+
+  jornada Jornada @relation(fields: [jornadaId], references: [id], onDelete: Cascade)
+}
+
+model Dupla {
+  id           String  @id @default(cuid())
+  timeId       String
+  ordem        Int
+  primarioId   String
+  secundarioId String
+  ativo        Boolean @default(true)
+
+  time       Time   @relation(fields: [timeId], references: [id])
+  primario   Pessoa @relation("DuplaPrimario", fields: [primarioId], references: [id])
+  secundario Pessoa @relation("DuplaSecundario", fields: [secundarioId], references: [id])
+  turnos     Turno[]
+}
+
+model JornadaRodizio {
+  id        String @id @default(cuid())
+  jornadaId String
+  timeId    String
+  offset    Int    @default(0)
+
+  jornada Jornada @relation(fields: [jornadaId], references: [id], onDelete: Cascade)
+  time    Time    @relation(fields: [timeId], references: [id])
+
+  @@unique([jornadaId, timeId])
+}
+
+model Turno {
+  id           String      @id @default(cuid())
+  jornadaId    String
+  duplaId      String
+  primarioId   String
+  secundarioId String
+  inicio       DateTime
+  fim          DateTime
+  cicloId      String
+  status       TurnoStatus @default(PLANEJADO)
+
+  jornada       Jornada        @relation(fields: [jornadaId], references: [id])
+  dupla         Dupla          @relation(fields: [duplaId], references: [id])
+  primario      Pessoa         @relation("TurnoPrimario", fields: [primarioId], references: [id])
+  secundario    Pessoa         @relation("TurnoSecundario", fields: [secundarioId], references: [id])
+  substituicoes Substituicao[]
+  acionamentos  Acionamento[]
+
+  @@index([inicio, fim])
+  @@index([jornadaId, inicio])
+}
+
+model Substituicao {
+  id             String             @id @default(cuid())
+  turnoId        String
+  papel          PapelTurno
+  pessoaSaiuId   String
+  pessoaEntrouId String
+  inicio         DateTime
+  fim            DateTime
+  motivo         MotivoSubstituicao
+  observacao     String?
+  criadoPorId    String
+  criadoEm       DateTime           @default(now())
+
+  turno        Turno  @relation(fields: [turnoId], references: [id])
+  pessoaSaiu   Pessoa @relation("SubstituicaoSaiu", fields: [pessoaSaiuId], references: [id])
+  pessoaEntrou Pessoa @relation("SubstituicaoEntrou", fields: [pessoaEntrouId], references: [id])
+  criadoPor    Pessoa @relation("SubstituicaoCriadoPor", fields: [criadoPorId], references: [id])
+
+  @@index([turnoId])
+}
+
+model Feriado {
+  id                   String   @id @default(cuid())
+  data                 DateTime @db.Date
+  nome                 String
+  estendeTurnoAnterior Boolean  @default(false)
+
+  @@unique([data])
+}
+
+model Acionamento {
+  id               String            @id @default(cuid())
+  turnoId          String
+  pessoaId         String?
+  origem           OrigemAcionamento @default(MANUAL)
+  severidade       Severidade
+  titulo           String
+  descricao        String?
+  abertoEm         DateTime
+  reconhecidoEm    DateTime?
+  reconhecidoPorId String?
+  encerradoEm      DateTime?
+  status           AcionamentoStatus @default(ENCERRADO)
+
+  turno          Turno   @relation(fields: [turnoId], references: [id])
+  pessoa         Pessoa? @relation("AcionamentoPessoa", fields: [pessoaId], references: [id])
+  reconhecidoPor Pessoa? @relation("AcionamentoReconhecidoPor", fields: [reconhecidoPorId], references: [id])
+  eventos        AcionamentoEvento[]
+
+  @@index([turnoId])
+  @@index([abertoEm])
+}
+
+model AcionamentoEvento {
+  id            String                @id @default(cuid())
+  acionamentoId String
+  tipo          AcionamentoEventoTipo
+  pessoaId      String?
+  nivel         Int?
+  canal         String?
+  ocorridoEm    DateTime
+  payload       Json?
+
+  acionamento Acionamento @relation(fields: [acionamentoId], references: [id], onDelete: Cascade)
+}
+
+model FechamentoMes {
+  id           String           @id @default(cuid())
+  mes          String           @unique
+  status       FechamentoStatus @default(ABERTO)
+  fechadoEm    DateTime?
+  fechadoPorId String?
+  reabertoEm   DateTime?
+  reabertoPorId String?
+
+  fechadoPor  Pessoa? @relation("FechamentoFechadoPor", fields: [fechadoPorId], references: [id])
+  reabertoPor Pessoa? @relation("FechamentoReabertoPor", fields: [reabertoPorId], references: [id])
+}
