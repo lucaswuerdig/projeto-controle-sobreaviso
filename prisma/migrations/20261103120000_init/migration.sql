@@ -297,4 +297,4 @@ ALTER TABLE "Dupla" ADD CONSTRAINT "dupla_primario_diferente_secundario"
 -- Não podem existir dois turnos da MESMA jornada com interseção de intervalo (V5)
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 ALTER TABLE "Turno" ADD CONSTRAINT "turno_sem_sobreposicao_na_jornada"
-  EXCLUDE USING gist ("jornadaId" WITH =, tstzrange("inicio", "fim") WITH &&);
+  EXCLUDE USING gist ("jornadaId" WITH =, tsrange("inicio", "fim") WITH &&);
