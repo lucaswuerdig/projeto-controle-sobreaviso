@@ -7,6 +7,7 @@ import {
   Repeat,
   Clock,
   Route,
+  Siren,
   Users,
   UserCog,
   LogOut,
@@ -18,6 +19,7 @@ interface Props {
 }
 
 const OPERACAO = [
+  { href: "/abrir", rotulo: "Abrir chamado", Icone: Siren, admin: false },
   { href: "/escala", rotulo: "Escala", Icone: CalendarDays, admin: false },
   { href: "/substituicoes", rotulo: "Substituições", Icone: Repeat, admin: true },
   { href: "/horas", rotulo: "Fechamento de horas", Icone: Clock, admin: true },

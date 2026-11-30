@@ -137,7 +137,48 @@ async function main() {
     },
   });
 
-  console.log("Seed concluído: 11 pessoas, 1 time, 5 duplas, 2 jornadas, 1 feriado.");
+  // Política de escalonamento padrão do time (PRD Fase 2, seção 5).
+  // PRIMARIO e SECUNDARIO são resolvidos em tempo de execução contra o turno
+  // vigente, já com as substituições aplicadas — nunca a pessoa no nível.
+  const politica = await prisma.politicaEscalonamento.upsert({
+    where: { id: "politica-padrao" },
+    update: { severidades: ["P0", "P1"], repeticoes: 1, ativo: true },
+    create: {
+      id: "politica-padrao",
+      nome: "Padrão Engenharia",
+      severidades: ["P0", "P1"],
+      jornadaId: null,
+      repeticoes: 1,
+      ativo: true,
+    },
+  });
+  await prisma.nivelEscalonamento.deleteMany({ where: { politicaId: politica.id } });
+  await prisma.nivelEscalonamento.createMany({
+    data: [
+      { politicaId: politica.id, ordem: 1, alvoTipo: "PRIMARIO", canais: ["VOZ", "SLACK"], esperaMinutos: 10, tentativasVoz: 2 },
+      { politicaId: politica.id, ordem: 2, alvoTipo: "SECUNDARIO", canais: ["VOZ", "SLACK"], esperaMinutos: 10, tentativasVoz: 2 },
+      {
+        politicaId: politica.id,
+        ordem: 3,
+        alvoTipo: "PESSOA",
+        alvoPessoaId: porEmail.get("lucas.wuerdig@appmax.com.br")!,
+        canais: ["VOZ", "SLACK"],
+        esperaMinutos: 10,
+        tentativasVoz: 2,
+      },
+      {
+        politicaId: politica.id,
+        ordem: 4,
+        alvoTipo: "CANAL_SLACK",
+        alvoCanal: "#eng-plantao-critico",
+        canais: ["SLACK"],
+        esperaMinutos: 0,
+        tentativasVoz: 0,
+      },
+    ],
+  });
+
+  console.log("Seed concluído: 11 pessoas, 1 time, 5 duplas, 2 jornadas, 1 feriado, 1 política de escalonamento.");
 }
 
 main()

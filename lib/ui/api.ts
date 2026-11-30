@@ -52,6 +52,13 @@ export function mensagemDeErro(e: unknown): string {
       mes_nao_fechado: "O mês não está fechado.",
       acesso_negado: "Você não tem permissão para esta ação.",
       nao_autenticado: "Sessão expirada — entre novamente.",
+      sem_cobertura: "Ninguém está de sobreaviso agora. Acione a liderança pelo canal do Slack.",
+      sem_permissao_para_acionar: "Sua permissão de abrir chamados foi desligada por um administrador.",
+      sem_politica_de_escalonamento: "Não há política de escalonamento ativa — avise um administrador.",
+      titulo_longo: "O título passa de 120 caracteres.",
+      severidade_invalida: "Severidade inválida.",
+      acionamento_encerrado: "O chamado já está encerrado.",
+      estado_invalido: "A ação não é válida no estado atual do chamado.",
     };
     return mapa[e.erro] ?? `Erro: ${e.erro.replaceAll("_", " ")}`;
   }
