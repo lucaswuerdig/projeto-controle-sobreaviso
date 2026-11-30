@@ -54,6 +54,7 @@ enum AcionamentoStatus {
   ABERTO
   RECONHECIDO
   ENCERRADO
+  NAO_ATENDIDO
 }
 
 enum AcionamentoEventoTipo {
@@ -62,6 +63,47 @@ enum AcionamentoEventoTipo {
   ACK
   ESCALADO
   ENCERRADO
+  REABERTO
+  ESGOTADO
+  FALHA_NOTIFICACAO
+}
+
+enum Alcance {
+  UM
+  VARIOS
+  TODOS
+  DESCONHECIDO
+}
+
+enum RespostaSimNao {
+  SIM
+  NAO
+  DESCONHECIDO
+}
+
+enum AlvoTipo {
+  PRIMARIO
+  SECUNDARIO
+  PESSOA
+  CANAL_SLACK
+}
+
+enum CanalNotificacao {
+  VOZ
+  SMS
+  WHATSAPP
+  PUSH
+  SLACK
+}
+
+enum TentativaStatus {
+  ENVIANDO
+  ENTREGUE
+  ATENDIDA
+  NAO_ATENDIDA
+  OCUPADO
+  CAIXA_POSTAL
+  FALHOU
 }
 
 enum FechamentoStatus {
@@ -77,6 +119,7 @@ model Pessoa {
   regime   Regime  @default(CLT)
   papel    Papel   @default(MEMBER)
   ativo    Boolean @default(false)
+  podeAcionar Boolean @default(true)
   criadoEm DateTime @default(now())
 
   times                 TimeMembro[]
@@ -89,6 +132,9 @@ model Pessoa {
   substituicoesCriadas  Substituicao[] @relation("SubstituicaoCriadoPor")
   acionamentos          Acionamento[]  @relation("AcionamentoPessoa")
   acionamentosReconhecidos Acionamento[] @relation("AcionamentoReconhecidoPor")
+  acionamentosAbertos   Acionamento[]  @relation("AcionamentoAbertoPor")
+  niveisEscalonamento   NivelEscalonamento[]
+  tentativasNotificacao TentativaNotificacao[]
   fechamentosFechados   FechamentoMes[] @relation("FechamentoFechadoPor")
   fechamentosReabertos  FechamentoMes[] @relation("FechamentoReabertoPor")
 }
@@ -120,9 +166,10 @@ model Jornada {
   handoffHora      String
   ativo            Boolean @default(true)
 
-  regras   RegraCobertura[]
-  rodizios JornadaRodizio[]
-  turnos   Turno[]
+  regras    RegraCobertura[]
+  rodizios  JornadaRodizio[]
+  turnos    Turno[]
+  politicas PoliticaEscalonamento[]
 }
 
 model RegraCobertura {
@@ -215,7 +262,7 @@ model Feriado {
 
 model Acionamento {
   id               String            @id @default(cuid())
-  turnoId          String
+  turnoId          String?
   pessoaId         String?
   origem           OrigemAcionamento @default(MANUAL)
   severidade       Severidade
@@ -227,13 +274,100 @@ model Acionamento {
   encerradoEm      DateTime?
   status           AcionamentoStatus @default(ENCERRADO)
 
-  turno          Turno   @relation(fields: [turnoId], references: [id])
+  // Fase 2 — abertura
+  abertoPorEmail  String?
+  abertoPorId     String?
+  clienteAfetado  String?
+  contexto        String?
+  alcance         Alcance?
+  perdaFinanceira RespostaSimNao?
+  comoReproduzir  String?
+  jaTentou        String?
+  desdeQuando     DateTime?
+  dedupKey        String?
+
+  // Fase 2 — escalonamento
+  politicaId         String?
+  nivelAtual         Int       @default(1)
+  repeticaoAtual     Int       @default(1)
+  tentativaVozAtual  Int       @default(0)
+  proximaEscalacaoEm DateTime?
+  slackChannelId     String?
+  slackMessageTs     String?
+
+  turno          Turno?  @relation(fields: [turnoId], references: [id])
   pessoa         Pessoa? @relation("AcionamentoPessoa", fields: [pessoaId], references: [id])
   reconhecidoPor Pessoa? @relation("AcionamentoReconhecidoPor", fields: [reconhecidoPorId], references: [id])
+  abertoPor      Pessoa? @relation("AcionamentoAbertoPor", fields: [abertoPorId], references: [id])
+  politica       PoliticaEscalonamento? @relation(fields: [politicaId], references: [id])
   eventos        AcionamentoEvento[]
+  tentativas     TentativaNotificacao[]
 
   @@index([turnoId])
   @@index([abertoEm])
+  @@index([proximaEscalacaoEm])
+  @@index([dedupKey])
+}
+
+model PoliticaEscalonamento {
+  id          String       @id @default(cuid())
+  nome        String
+  severidades Severidade[]
+  jornadaId   String?
+  repeticoes  Int          @default(1)
+  ativo       Boolean      @default(true)
+
+  jornada      Jornada?             @relation(fields: [jornadaId], references: [id])
+  niveis       NivelEscalonamento[]
+  acionamentos Acionamento[]
+}
+
+model NivelEscalonamento {
+  id            String             @id @default(cuid())
+  politicaId    String
+  ordem         Int
+  alvoTipo      AlvoTipo
+  alvoPessoaId  String?
+  alvoCanal     String?
+  canais        CanalNotificacao[]
+  esperaMinutos Int
+  tentativasVoz Int                @default(2)
+
+  politica   PoliticaEscalonamento @relation(fields: [politicaId], references: [id], onDelete: Cascade)
+  alvoPessoa Pessoa?               @relation(fields: [alvoPessoaId], references: [id])
+
+  @@unique([politicaId, ordem])
+}
+
+model TentativaNotificacao {
+  id                String           @id @default(cuid())
+  acionamentoId     String
+  nivel             Int
+  pessoaId          String?
+  canal             CanalNotificacao
+  provider          String
+  providerMessageId String?
+  status            TentativaStatus
+  enviadoEm         DateTime
+  finalizadoEm      DateTime?
+  erro              String?
+
+  acionamento Acionamento @relation(fields: [acionamentoId], references: [id], onDelete: Cascade)
+  pessoa      Pessoa?     @relation(fields: [pessoaId], references: [id])
+
+  @@index([acionamentoId])
+  @@index([provider, providerMessageId])
+}
+
+// Deduplicação de webhooks reenviados (B10): a primeira inserção vence,
+// a segunda viola o unique e o evento é ignorado.
+model EventoWebhook {
+  id         String   @id @default(cuid())
+  provider   String
+  chave      String
+  recebidoEm DateTime @default(now())
+
+  @@unique([provider, chave])
 }
 
 model AcionamentoEvento {
