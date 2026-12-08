@@ -93,8 +93,13 @@ export async function atualizarAcionamento(
     return { tipo: "erro", status: 423, erro: "mes_fechado", contexto: { mes: mesDe(atual.abertoEm) } };
   }
 
+  // Acionamento da Fase 2 pode nascer sem turno (ex.: sem cobertura);
+  // o editor manual da Fase 1 só trabalha com acionamentos atrelados a turno.
+  const turnoId = patch.turnoId ?? atual.turnoId;
+  if (!turnoId) return { tipo: "erro", status: 422, erro: "acionamento_sem_turno" };
+
   const dados: NovoAcionamento = {
-    turnoId: patch.turnoId ?? atual.turnoId,
+    turnoId,
     pessoaId: patch.pessoaId ?? atual.pessoaId ?? "",
     severidade: patch.severidade ?? atual.severidade,
     titulo: patch.titulo ?? atual.titulo,
